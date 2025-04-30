@@ -1,0 +1,9 @@
+# IDE
+.vscode
+.idea
+.venv
+
+# .git
+.cache
+
+.DS_Store
