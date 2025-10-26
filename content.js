@@ -164,7 +164,8 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         
         // Highlight the card temporarily
         const originalBackground = targetCard.style.backgroundColor;
-        targetCard.style.backgroundColor = '#e8f0fe';
+        const darkMode = isDarkMode();
+        targetCard.style.backgroundColor = darkMode ? '#1e3a5f' : '#e8f0fe';
         setTimeout(() => {
           targetCard.style.backgroundColor = originalBackground;
         }, 2000);
@@ -203,6 +204,30 @@ function cleanCompanyName(name) {
     .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+// Detects if the page is in dark mode
+// Checks only linkedin, cause inddeed doesn't have a dark mode
+function isDarkMode() {
+  // Check LinkedIn dark mode
+  if (window.location.hostname.includes('indeed.com')){
+    return false;
+  }
+
+  // Check for dark background color of body
+  const bodyBgColor = window.getComputedStyle(document.body).backgroundColor;
+  const rgb = bodyBgColor.match(/\d+/g);
+  if (rgb) {``
+    const [r, g, b] = rgb.map(Number);
+    const isDark = (r + g + b) / 3 < 128; // Average RGB value less than 128 indicates dark
+    return isDark;
+  }
+
+  const linkedInDarkMode = document.querySelector('body.theme--dark') ||
+                           document.querySelector('html[data-color-scheme="dark"]') ||
+                           document.querySelector('body.dark-mode');
+
+  return linkedInDarkMode;
 }
 
 // Checks if a company is a recognized sponsor by comparing against loaded sponsor list
@@ -286,13 +311,16 @@ function processSponsors() {
     if (companyElement) {
       const companyName = companyElement.textContent.split('·')[0].trim();
       console.log('Processing company:', companyName);
+      // For Indeed, we need to style the parent table
+      const parentCard = card.closest('table.mainContentTable') || card;
+      const darkMode = isDarkMode();
+
       if (checkIfSponsor(companyName)) {
-        // For Indeed, we need to style the parent table
-        const parentCard = card.closest('table.mainContentTable') || card;
-        parentCard.style.backgroundColor = 'rgb(230 243 234)';
+        // Use different green shades for dark/light mode
+        parentCard.style.backgroundColor = darkMode ? 'rgba(33, 62, 45, 1)' : 'rgb(230, 243, 234)';
       } else {
-        const parentCard = card.closest('table.mainContentTable') || card;
-        parentCard.style.backgroundColor = 'white';
+        // Use appropriate background for non-sponsor jobs
+        parentCard.style.backgroundColor = darkMode ? 'rgb(30, 30, 30)' : 'white';
       }
     }
   });
@@ -371,12 +399,16 @@ function processLanguages() {
 }
 
 // Utility function to create consistent badge styling
-// Used for both KM (blue background) and EN (white background) badges
+// Used for both KM (blue background) and EN (white/dark background) badges
 function createBadge(text) {
   const badge = document.createElement('span');
   badge.className = 'language-indicator';
   const isKM = text === 'KM';
-  const backgroundColor = isKM ? '#0a66c2' : 'white';
+    const darkMode = isDarkMode();
+
+  // KM badge: always blue background with white text
+  // EN badge: white background in light mode, dark background in dark mode
+  const backgroundColor = isKM ? '#0a66c2' : (darkMode ? '#2d2d2d' : 'white');
   const textColor = isKM ? 'white' : '#0a66c2';
   badge.style.cssText = `
     display: inline-flex !important;
@@ -567,8 +599,9 @@ function markViewedJobs() {
         
         // Apply grey background immediately after click
         const parentCard = card.closest('table.mainContentTable') || card;
-        if (!parentCard.style.backgroundColor.includes('rgb(230 243 234)')) {
-          parentCard.style.backgroundColor = '#f5f5f5';
+        const darkMode = isDarkMode();
+        if (!parentCard.style.backgroundColor.includes('rgb(230 243 234)') && !parentCard.style.backgroundColor.includes('rgb(25, 50, 35)')) {
+          parentCard.style.backgroundColor = darkMode ? '#1a1a1a' : '#f5f5f5';
         }
       }
     }, { once: true }); // Ensure listener is only added once
@@ -587,8 +620,9 @@ function markViewedJobs() {
     const viewedJobs = JSON.parse(localStorage.getItem('viewedJobs') || '[]');
     if (cardUrl && viewedJobs.includes(cardUrl)) {
       const parentCard = card.closest('table.mainContentTable') || card;
-      if (!parentCard.style.backgroundColor.includes('rgb(230 243 234)')) {
-        parentCard.style.backgroundColor = '#f5f5f5';
+      const darkMode = isDarkMode();
+      if (!parentCard.style.backgroundColor.includes('rgb(230 243 234)') && !parentCard.style.backgroundColor.includes('rgb(25, 50, 35)')) {
+        parentCard.style.backgroundColor = darkMode ? '#494848ff' : '#f5f5f5';
       }
     }
   });
